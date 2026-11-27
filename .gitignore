@@ -1,0 +1,22 @@
+# Binarios compilados
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Reportes generados
+report.json
+report.html
+
+# Configuración local del IDE
+.vscode/
+.idea/
+*.swp
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+
+##
+INFO.md

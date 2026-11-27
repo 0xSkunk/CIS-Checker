@@ -1,0 +1,36 @@
+
+- id: "UBU2404-FW-001"
+  title: "Establecer la política predeterminada de entrada en denegación"
+  description: "Bloquea las conexiones entrantes que no estén permitidas explícitamente mediante reglas del firewall."
+  os: "linux"
+  severity: "critical"
+  check:
+    type: "command"
+    target: "ufw status verbose"
+    operator: "contains"
+    expected: "Default: deny (incoming)"
+  remediation: "Ejecutar 'sudo ufw default deny incoming' para bloquear por defecto las conexiones entrantes."
+
+- id: "UBU2404-FW-002"
+  title: "Establecer la política predeterminada de salida en permitir"
+  description: "Mantiene una política de salida controlada y explícita, permitiendo las conexiones salientes necesarias para el funcionamiento habitual del sistema."
+  os: "linux"
+  severity: "low"
+  check:
+    type: "command"
+    target: "ufw status verbose"
+    operator: "contains"
+    expected: "Default: allow (outgoing)"
+  remediation: "Ejecutar 'sudo ufw default allow outgoing' para permitir las conexiones salientes."
+
+- id: "UBU2404-FW-003"
+  title: "Bloquear las conexiones entrantes al puerto SSH desde redes no autorizadas"
+  description: "Reduce la exposición del servicio SSH evitando conexiones desde direcciones IP que no estén autorizadas."
+  os: "linux"
+  severity: "high"
+  check:
+    type: "command"
+    target: "ufw status"
+    operator: "contains"
+    expected: "22/tcp ALLOW"
+  remediation: "Restringir el acceso SSH mediante 'sudo ufw delete allow 22/tcp' y crear una regla específica para las IP autorizadas, por ejemplo 'sudo ufw allow from 192.168.1.100 to any port 22 proto tcp'."

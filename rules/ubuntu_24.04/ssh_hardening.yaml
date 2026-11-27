@@ -1,0 +1,11 @@
+- id: "CIS-5.2.8"
+  title: "Deshabilitar el inicio de sesión root por SSH"
+  description: "Impide que los atacantes intenten fuerza bruta directamente contra la cuenta root."
+  os: "linux"
+  severity: "critical"
+  check:
+    type: "file"
+    target: "/etc/ssh/sshd_config"
+    operator: "regex"
+    expected: "^PermitRootLogin\\s+no"
+  remediation: "Editar /etc/ssh/sshd_config, establecer 'PermitRootLogin no' y reiniciar sshd."
