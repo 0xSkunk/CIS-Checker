@@ -22,10 +22,12 @@ func Runner(ctx context.Context, rules []models.Rule) ([]models.AuditResult, err
 	}
 
 	// Recorremos cada regla y ejecutamos la funcion exec
-	for _, r := range rules {
-		test := exec(ctx, r)
-		fmt.Println(test)
-
+	for i, r := range rules {
+		if ctx.Err() != nil {
+			break // las restantes quedan con el preinicializado "not executed"
+		}
+		// Ejecutamos exec y metemos cada resultadod evuelto por Evaluator en results
+		results[i] = exec(ctx, r)
 	}
 	return results, nil
 }
@@ -38,11 +40,17 @@ func exec(ctx context.Context, r models.Rule) models.AuditResult {
 		return Evaluator(r, raw, err)
 	case "command":
 		fmt.Println("Ejecuto check de command")
-		return models.AuditResult{Rule: r, Status: models.StatusError, Reason: "Unknown"}
+		raw, err := checks.Command(ctx, r.Check)
+		return Evaluator(r, raw, err)
 	case "file":
 		fmt.Println("Ejecuto check de file")
-		return models.AuditResult{Rule: r, Status: models.StatusError, Reason: "Unknown"}
+		raw, err := checks.File(ctx, r.Check)
+		return Evaluator(r, raw, err)
 	default:
-		return models.AuditResult{Rule: r, Status: models.StatusError, Reason: "Unknown"}
+		return models.AuditResult{
+			Rule:   r,
+			Status: models.StatusError,
+			Reason: "unknown check type: " + r.Check.Type,
+		}
 	}
 }
