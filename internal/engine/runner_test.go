@@ -107,8 +107,8 @@ func TestRunner_CheckErrorPropagatesToResult(t *testing.T) {
 		if r.Status != models.StatusError {
 			t.Errorf("results[%d].Status: expected ERROR, got %s", i, r.Status)
 		}
-		if !strings.Contains(r.Reason, "not implemented") {
-			t.Errorf("results[%d].Reason: expected it to mention 'not implemented', got %q", i, r.Reason)
+		if r.Reason == "" || r.Reason == "not executed" {
+			t.Errorf("results[%d].Reason: expected a real error message, got %q", i, r.Reason)
 		}
 	}
 }

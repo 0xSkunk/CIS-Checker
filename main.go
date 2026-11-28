@@ -44,7 +44,11 @@ func main() {
 	if err_parser != nil {
 		log.Fatalf("No se pudieron cargar las reglas: %v", err_parser)
 	}
-	engine.Runner(ctx, load_yaml)
+	results, err := engine.Runner(ctx, load_yaml)
+	if err != nil {
+
+	}
+	fmt.Printf("Results: %s\n", results)
 	fmt.Printf("Sistema operativo: %s\n", so)
 	fmt.Printf("Privilegios: %t\n", priv)
 	fmt.Printf("Path segun sistema: %s\n", path)
