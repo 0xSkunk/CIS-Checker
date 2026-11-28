@@ -3,13 +3,14 @@
 package checks
 
 import (
-	"context"
-	"testing"
-
 	"Hard/internal/models"
+	"context"
+	"fmt"
+	"testing"
 )
 
 func TestCommand_Echo(t *testing.T) {
+	fmt.Println("-------------------TEST COMMAND WINDOWS-------------------")
 	out, err := Command(context.Background(), models.CheckConfig{
 		Target: "Write-Output 'hello'",
 	})

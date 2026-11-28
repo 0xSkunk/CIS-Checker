@@ -1,15 +1,16 @@
 package engine
 
 import (
-	"errors"
-	"testing"
-
 	"Hard/internal/checks"
 	"Hard/internal/models"
+	"errors"
+	"fmt"
+	"testing"
 )
 
 func TestEvaluator(t *testing.T) {
 	// La tabla: cada fila es un caso.
+	fmt.Println("-------------------TEST EVALUATOR-------------------")
 	cases := []struct {
 		name     string        // nombre del caso (para el output)
 		rule     models.Rule   // la regla
@@ -78,7 +79,44 @@ func TestEvaluator(t *testing.T) {
 			execErr:  nil,
 			wantStat: models.StatusError,
 		},
-		// ... añade contains PASS/FAIL, regex PASS/FAIL si quieres cobertura completa
+		{
+			name:     "permissions PASS exacto",
+			rule:     models.Rule{Check: models.CheckConfig{Operator: "permissions", Expected: "0644"}},
+			raw:      "0644",
+			execErr:  nil,
+			wantStat: models.StatusPass,
+			wantOut:  "0644",
+		},
+		{
+			name:     "permissions PASS mas restrictivo",
+			rule:     models.Rule{Check: models.CheckConfig{Operator: "permissions", Expected: "0644"}},
+			raw:      "0600",
+			execErr:  nil,
+			wantStat: models.StatusPass,
+			wantOut:  "0600",
+		},
+		{
+			name:     "permissions FAIL menos restrictivo",
+			rule:     models.Rule{Check: models.CheckConfig{Operator: "permissions", Expected: "0644"}},
+			raw:      "0666",
+			execErr:  nil,
+			wantStat: models.StatusFail,
+			wantOut:  "0666",
+		},
+		{
+			name:     "permissions ERROR raw no octal",
+			rule:     models.Rule{Check: models.CheckConfig{Operator: "permissions", Expected: "0644"}},
+			raw:      "abc",
+			execErr:  nil,
+			wantStat: models.StatusError,
+		},
+		{
+			name:     "permissions ERROR expected no octal",
+			rule:     models.Rule{Check: models.CheckConfig{Operator: "permissions", Expected: "0999"}},
+			raw:      "0644",
+			execErr:  nil,
+			wantStat: models.StatusError,
+		},
 	}
 
 	// El bucle: ejecuta cada caso como un subtest.

@@ -3,14 +3,16 @@
 package checks
 
 import (
+	"Hard/internal/models"
 	"context"
 	"errors"
+	"fmt"
 	"testing"
-
-	"Hard/internal/models"
 )
 
 func TestRegistry_NotFound(t *testing.T) {
+	fmt.Println("-------------------TEST REGISTRY WINDOWS-------------------")
+
 	_, err := Registry(context.Background(), models.CheckConfig{
 		Path:   "SOFTWARE\\NonExistent\\Fake\\ForTest",
 		Target: "FakeValue",

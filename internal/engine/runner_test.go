@@ -1,14 +1,16 @@
 package engine
 
 import (
+	"Hard/internal/models"
 	"context"
+	"fmt"
 	"strings"
 	"testing"
-
-	"Hard/internal/models"
 )
 
 func TestRunner_EmptyRules(t *testing.T) {
+	fmt.Println("-------------------TEST RUNNER-------------------")
+
 	results, err := Runner(context.Background(), nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -89,12 +91,11 @@ func TestRunner_OrderPreserved(t *testing.T) {
 }
 
 func TestRunner_CheckErrorPropagatesToResult(t *testing.T) {
-	// El stub de "command" devuelve ("", errors.New("command check not implemented")).
-	// Evaluator recibe execErr != nil → ERROR con ese motivo.
-	// Verifica que el error viaja check → exec → Evaluator → AuditResult.
 	rules := []models.Rule{
-		{ID: "R1", Check: models.CheckConfig{Type: "command"}},
-		{ID: "R2", Check: models.CheckConfig{Type: "file"}},
+		// R1: command con exit != 0 → error real → ERROR
+		{ID: "R1", Check: models.CheckConfig{Type: "command", Target: "exit 1"}},
+		// R2: file con path vacío → ErrValueNotFound → FAIL (no ERROR)
+		{ID: "R2", Check: models.CheckConfig{Type: "file", Path: ""}},
 	}
 	results, err := Runner(context.Background(), rules)
 	if err != nil {
@@ -103,13 +104,23 @@ func TestRunner_CheckErrorPropagatesToResult(t *testing.T) {
 	if len(results) != 2 {
 		t.Fatalf("expected 2 results, got %d", len(results))
 	}
-	for i, r := range results {
-		if r.Status != models.StatusError {
-			t.Errorf("results[%d].Status: expected ERROR, got %s", i, r.Status)
-		}
-		if r.Reason == "" || r.Reason == "not executed" {
-			t.Errorf("results[%d].Reason: expected a real error message, got %q", i, r.Reason)
-		}
+
+	// R1: error real de ejecución → ERROR
+	if results[0].Status != models.StatusError {
+		t.Errorf("R1: expected ERROR (command exit 1), got %s (reason=%q)",
+			results[0].Status, results[0].Reason)
+	}
+	if results[0].Reason == "" || results[0].Reason == "not executed" {
+		t.Errorf("R1: expected a real error reason, got %q", results[0].Reason)
+	}
+
+	// R2: not-found (centinela) → FAIL, no ERROR
+	if results[1].Status != models.StatusFail {
+		t.Errorf("R2: expected FAIL (ErrValueNotFound), got %s (reason=%q)",
+			results[1].Status, results[1].Reason)
+	}
+	if !strings.Contains(results[1].Reason, "not found") {
+		t.Errorf("R2: expected reason to mention 'not found', got %q", results[1].Reason)
 	}
 }
 

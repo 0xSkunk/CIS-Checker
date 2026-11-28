@@ -3,16 +3,18 @@
 package checks
 
 import (
+	"Hard/internal/models"
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
-
-	"Hard/internal/models"
 )
 
 func TestFile_ReadContent(t *testing.T) {
+	fmt.Println("-------------------TEST FILE UNIX-------------------")
+
 	dir := t.TempDir()
 	path := filepath.Join(dir, "test.txt")
 	if err := os.WriteFile(path, []byte("hello world\n"), 0644); err != nil {

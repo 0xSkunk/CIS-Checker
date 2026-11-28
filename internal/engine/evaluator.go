@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -65,8 +66,45 @@ func Evaluator(r models.Rule, raw string, execErr error) models.AuditResult {
 		}
 		return models.AuditResult{Rule: r, Status: models.StatusFail, ActualOutput: raw, Reason: fmt.Sprintf("value %q does not match pattern %q", raw, r.Check.Expected)}
 
-	case "permissions": // resultados para permissions
-		return models.AuditResult{Rule: r, Status: models.StatusError, ActualOutput: raw, Reason: "Aun no implementado"}
+	case "permissions":
+		// Parsear el raw (salida de checks.File) como octal.
+		got, err := strconv.ParseUint(raw, 8, 32)
+		if err != nil {
+			return models.AuditResult{
+				Rule:         r,
+				Status:       models.StatusError,
+				ActualOutput: raw,
+				Reason:       fmt.Sprintf("invalid octal permissions from check: %q", raw),
+			}
+		}
+
+		// Parsear el expected del YAML como octal.
+		want, err := strconv.ParseUint(r.Check.Expected, 8, 32)
+		if err != nil {
+			return models.AuditResult{
+				Rule:         r,
+				Status:       models.StatusError,
+				ActualOutput: raw,
+				Reason:       fmt.Sprintf("invalid octal permissions in rule config: %q", r.Check.Expected),
+			}
+		}
+
+		// got <= want → permisos iguales o MÁS restrictivos que el máximo permitido.
+		if got <= want {
+			return models.AuditResult{
+				Rule:         r,
+				Status:       models.StatusPass,
+				ActualOutput: raw,
+				Reason:       "",
+			}
+		}
+
+		return models.AuditResult{
+			Rule:         r,
+			Status:       models.StatusFail,
+			ActualOutput: raw,
+			Reason:       fmt.Sprintf("permissions %04o are less restrictive than %04o", got, want),
+		}
 	default: // Si recibimos otro valor que no sean los 4 anteriores recibimos un error por operador desconocido.
 		return models.AuditResult{Rule: r, Status: models.StatusError, ActualOutput: raw, Reason: "unknown operator: " + r.Check.Operator}
 	}
