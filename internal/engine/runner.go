@@ -75,26 +75,24 @@ func Runner(ctx context.Context, rules []models.Rule) ([]models.AuditResult, err
 }
 
 func exec(ctx context.Context, r models.Rule) models.AuditResult {
-	// Timeout por regla. Debe ir AQUÍ, no en el bucle de Run.
-	// Si va en Run, acumulas un cancel por regla viva hasta el final.
+	start := time.Now()
 	ruleCtx, cancel := context.WithTimeout(ctx, perRuleTimeout)
 	defer cancel()
 
+	var res models.AuditResult
 	switch r.Check.Type {
 	case "registry":
-		raw, execErr := checks.Registry(ruleCtx, r.Check)
-		return Evaluator(r, raw, execErr)
+		raw, e := checks.Registry(ruleCtx, r.Check)
+		res = Evaluator(r, raw, e)
 	case "command":
-		raw, execErr := checks.Command(ruleCtx, r.Check)
-		return Evaluator(r, raw, execErr)
+		raw, e := checks.Command(ruleCtx, r.Check)
+		res = Evaluator(r, raw, e)
 	case "file":
-		raw, execErr := checks.File(ruleCtx, r.Check)
-		return Evaluator(r, raw, execErr)
+		raw, e := checks.File(ruleCtx, r.Check)
+		res = Evaluator(r, raw, e)
 	default:
-		return models.AuditResult{
-			Rule:   r,
-			Status: models.StatusError,
-			Reason: "unknown check type: " + r.Check.Type,
-		}
+		res = models.AuditResult{Rule: r, Status: models.StatusError, Reason: "unknown check type: " + r.Check.Type}
 	}
+	res.Duration = time.Since(start)
+	return res
 }

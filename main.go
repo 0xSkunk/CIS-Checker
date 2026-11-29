@@ -2,27 +2,26 @@ package main
 
 import (
 	"Hard/internal/engine"
+	"Hard/internal/models"
 	"Hard/internal/parser"
 	"Hard/internal/platform"
 	"context"
-	"fmt"
 	"log"
 	"os"
 	"os/signal"
 	"strings"
+	"time"
 )
 
 // Funcion para conocer el PATH dependiendo del SO
-func know_path(so string) string {
+func know_path(so string) (string, string) {
 	switch {
 	case strings.Contains(so, "Windows 11"):
-		fmt.Println("Es Windows 11")
-		return "rules/windows_11/*.yaml"
+		return "windows_11", "rules/windows_11/*.yaml"
 	case strings.Contains(so, "Server 2022"):
-		fmt.Println("Es Server_2022")
-		return "rules/server_2022/*.yaml"
+		return "server_2022", "rules/windows_2022/*.yaml"
 	}
-	return ""
+	return "", ""
 }
 
 func main() {
@@ -37,20 +36,43 @@ func main() {
 	}
 
 	// Obtenemos el PATH de los YAML
-	path := know_path(so)
+	target, path := know_path(so)
 
 	// Cargamos los YAML y Recibimos un Slice con todos cargados.
-	load_yaml, err_parser := parser.Load(path)
-	if err_parser != nil {
-		log.Fatalf("No se pudieron cargar las reglas: %v", err_parser)
+	rules, metas, errParser := parser.Load(path, parser.Options{Target: target})
+	if errParser != nil {
+		// best-effort: hay reglas válidas y errores parciales
+		log.Printf("warnings: %v", errParser)
+		if len(rules) == 0 {
+			log.Fatalf("no se pudieron cargar reglas: %v", errParser)
+		}
 	}
-	results, err := engine.Runner(ctx, load_yaml)
+	results, err := engine.Runner(ctx, rules)
 	if err != nil {
-
+		log.Fatalf("runner: %v", err)
 	}
-	fmt.Printf("Results: %s\n", results)
-	fmt.Printf("Sistema operativo: %s\n", so)
-	fmt.Printf("Privilegios: %t\n", priv)
-	fmt.Printf("Path segun sistema: %s\n", path)
-	//fmt.Printf("Lo que devuelve el parser: %s\n", load_yaml)
+	meta := models.ReportMeta{
+		OS:         so,
+		Target:     target,
+		AuditedAt:  time.Now(),
+		TotalRules: len(results),
+	}
+	for _, r := range results {
+		switch r.Status {
+		case models.StatusPass:
+			meta.PassCount++
+		case models.StatusFail:
+			meta.FailCount++
+		case models.StatusError:
+			meta.ErrorCount++
+		}
+	}
+
+	if len(metas) > 0 {
+		meta.Benchmark = metas[0].Benchmark
+		meta.BenchmarkVer = metas[0].Version
+	}
+
+	_ = meta // se pasa al reporter (siguiente bloque)
+
 }

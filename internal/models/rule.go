@@ -1,24 +1,8 @@
 package models
 
-type CheckConfig struct {
-	Type              string `yaml:"type"`                // "command", "file", "registry"
-	Path              string `yaml:"path"`                // ruta de la clave, sin HKLM\
-	Target            string `yaml:"target"`              // nombre del valor
-	Operator          string `yaml:"operator"`            // "equals", "contains", "regex", "permissions"
-	Expected          string `yaml:"expected"`            // string, no int
-	AbsentIsCompliant bool   `yaml:"absent_is_compliant"` // Para reglas que parece que no existen pero pro defecto estan activadas.
-	// Especificar el true en este tipo de reglas. Por defecto es false y funciona normal.
-}
+import "time"
 
-type Rule struct {
-	ID          string      `yaml:"id"`
-	Title       string      `yaml:"title"`
-	Description string      `yaml:"description"`
-	OS          string      `yaml:"os"`       // "linux" o "windows"
-	Severity    string      `yaml:"severity"` // "low", "medium", "high", "critical"
-	Check       CheckConfig `yaml:"check"`
-	Remediation string      `yaml:"remediation"`
-}
+// --- Tipos base ---
 
 type Status string
 
@@ -29,9 +13,81 @@ const (
 	StatusError Status = "ERROR"
 )
 
+type Severity string
+
+const (
+	SeverityLow      Severity = "low"
+	SeverityMedium   Severity = "medium"
+	SeverityHigh     Severity = "high"
+	SeverityCritical Severity = "critical"
+)
+
+// --- Check config ---
+
+type CheckConfig struct {
+	Type              string `yaml:"type"`
+	Path              string `yaml:"path"`
+	Target            string `yaml:"target"`
+	Operator          string `yaml:"operator"`
+	Expected          string `yaml:"expected"`
+	AbsentIsCompliant bool   `yaml:"absent_is_compliant"`
+}
+
+// --- Regla individual ---
+
+type Rule struct {
+	ID          string      `yaml:"id"`
+	Title       string      `yaml:"title"`
+	Description string      `yaml:"description"`
+	Severity    Severity    `yaml:"severity"`
+	Section     string      `yaml:"section"` // "9.1", heredable del archivo
+	Level       int         `yaml:"level"`   // 1 o 2 (CIS); 0 = hereda del archivo
+	Tags        []string    `yaml:"tags"`
+	References  []string    `yaml:"references"`
+	AppliesTo   []string    `yaml:"applies_to"` // vacío = hereda target del archivo
+	Check       CheckConfig `yaml:"check"`
+	Remediation string      `yaml:"remediation"`
+}
+
+// --- Cabecera del archivo YAML ---
+
+type RuleFileMetadata struct {
+	Benchmark string `yaml:"benchmark"`
+	Version   string `yaml:"version"`
+	OS        string `yaml:"os"`
+	OSVersion string `yaml:"os_version"`
+	Target    string `yaml:"target"`
+	Section   string `yaml:"section"`
+	Level     int    `yaml:"level"`
+}
+
+type RuleFile struct {
+	Metadata RuleFileMetadata `yaml:"metadata"`
+	Rules    []Rule           `yaml:"rules"`
+}
+
+// --- Resultado de una regla ---
+
 type AuditResult struct {
 	Rule         Rule
-	Status       Status // "PASS", "FAIL", "WARN", "ERROR"
+	Status       Status
 	ActualOutput string
 	Reason       string
+	Duration     time.Duration
+}
+
+// --- Metadata de la auditoría (a nivel global) ---
+
+type ReportMeta struct {
+	OS           string
+	OSVersion    string
+	Target       string
+	Benchmark    string
+	BenchmarkVer string
+	AuditedAt    time.Time
+	ToolVersion  string
+	TotalRules   int
+	PassCount    int
+	FailCount    int
+	ErrorCount   int
 }

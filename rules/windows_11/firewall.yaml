@@ -1,39 +1,59 @@
-- id: "WIN11-FW-001"
-  title: "Habilitar el Firewall en el perfil de dominio"
-  description: "Protege los equipos conectados a redes de dominio frente a conexiones de red no autorizadas."
+metadata:
+  benchmark: "CIS Microsoft Windows 11 Enterprise Benchmark"
+  version: "3.0.0"
   os: "windows"
-  severity: "critical"
-  check:
-    type: "registry"
-    path: "SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\DomainProfile"
-    target: "EnableFirewall"
-    operator: "equals"
-    expected: "1"
-  remediation: "Ejecutar 'Set-NetFirewallProfile -Profile Domain -Enabled True' en PowerShell."
+  os_version: "11"
+  target: "windows_11"
+  section: "9 Firewall Configuration"
+  level: 1
 
-- id: "WIN11-FW-002"
-  title: "Habilitar el Firewall en el perfil privado"
-  description: "Protege el equipo cuando está conectado a redes privadas, como una red doméstica."
-  os: "windows"
-  severity: "critical"
-  check:
-    type: "registry"
-    path: "SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\StandardProfile"
-    target: "EnableFirewall"
-    operator: "equals"
-    expected: "1"
-  remediation: "Ejecutar 'Set-NetFirewallProfile -Profile Private -Enabled True' en PowerShell."
+rules:
+  - id: "WIN11-FW-001"
+    title: "Habilitar el Firewall en el perfil de dominio"
+    description: "Protege los equipos conectados a redes de dominio..."
+    severity: "critical"
+    section: "9.1"           # opcional: si falta, hereda "9 Firewall Configuration"
+    level: 1                 # opcional: si falta, hereda 1
+    tags: ["firewall", "network"]
+    references: ["CIS 9.1", "NIST SC-7"]
+    # applies_to: []         # vacío → hereda target del archivo (windows_11)
+    check:
+      type: "registry"
+      path: "SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\DomainProfile"
+      target: "EnableFirewall"
+      operator: "equals"
+      expected: "1"
+    remediation: "Ejecutar 'Set-NetFirewallProfile -Profile Domain -Enabled True' en PowerShell."
 
-- id: "WIN11-FW-003"
-  title: "Bloquear las conexiones entrantes por defecto"
-  description: "Impide las conexiones entrantes no permitidas explícitamente por las reglas del Firewall de Windows."
-  os: "windows"
-  severity: "high"
-  check:
-    type: "registry"
-    path: "SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\PublicProfile"
-    target: "DefaultInboundAction"
-    operator: "equals"
-    expected: "1"
-    absent_is_compliant: true 
-  remediation: "Ejecutar 'Set-NetFirewallProfile -Profile Public -DefaultInboundAction Block' en PowerShell."
+  - id: "WIN11-FW-002"
+    title: "Habilitar el Firewall en el perfil privado"
+    description: "Protege el equipo cuando está conectado a redes privadas, como una red doméstica."
+    severity: "critical"
+    section: "9.1"
+    level: 1  
+    tags: ["firewall", "network"]
+    references: ["CIS 9.1", "NIST SC-7"]
+    check:
+      type: "registry"
+      path: "SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\StandardProfile"
+      target: "EnableFirewall"
+      operator: "equals"
+      expected: "1"
+    remediation: "Ejecutar 'Set-NetFirewallProfile -Profile Private -Enabled True' en PowerShell."
+
+  - id: "WIN11-FW-003"
+    title: "Bloquear las conexiones entrantes por defecto"
+    description: "Impide las conexiones entrantes no permitidas explícitamente por las reglas del Firewall de Windows."
+    severity: "high"
+    section: "9.1"
+    level: 1  
+    tags: ["firewall", "network"]
+    references: ["CIS 9.1", "NIST SC-7"]
+    check:
+      type: "registry"
+      path: "SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\PublicProfile"
+      target: "DefaultInboundAction"
+      operator: "equals"
+      expected: "1"
+      absent_is_compliant: true 
+    remediation: "Ejecutar 'Set-NetFirewallProfile -Profile Public -DefaultInboundAction Block' en PowerShell."
